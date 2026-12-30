@@ -1,3 +1,4 @@
+
 name: Build KhaledSL Library
 
 on:
@@ -29,6 +30,11 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      - name: Verify Library
+        run: |
+          ls -lh build/Build/Products/Release-iphoneos/
+          file build/Build/Products/Release-iphoneos/*.dylib
 
       - name: Upload Library
         uses: actions/upload-artifact@v4
