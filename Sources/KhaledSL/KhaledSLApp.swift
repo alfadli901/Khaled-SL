@@ -1,11 +1,12 @@
 import SwiftUI
+import UIKit
 
-@main
-struct KhaledSLApp: App {
-    var body: some Scene {
-        WindowGroup {
-            ControlPanel()
+public final class KhaledSL {
+    @MainActor
+    public static func makePanel() -> UIViewController {
+        UIHostingController(
+            rootView: ControlPanel()
                 .preferredColorScheme(.dark)
-        }
+        )
     }
 }
