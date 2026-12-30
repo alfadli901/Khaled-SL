@@ -1,3 +1,4 @@
+
 name: KhaledSL
 
 options:
@@ -6,12 +7,14 @@ options:
 
 targets:
   KhaledSL:
-    type: library.dynamic
+    type: application
     platform: iOS
     sources:
       - Sources/KhaledSL
     settings:
       base:
-        PRODUCT_NAME: KhaledSL
-        MACH_O_TYPE: mh_dylib
-        SKIP_INSTALL: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.alfadli.khaledsl
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGNING_ALLOWED: NO
