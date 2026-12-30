@@ -1,0 +1,22 @@
+name: KhaledSL
+
+options:
+  bundleIdPrefix: com.alfadli
+  deploymentTarget:
+    iOS: "15.0"
+
+targets:
+  KhaledSL:
+    type: application
+    platform: iOS
+    sources:
+      - Sources/KhaledSL
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alfadli.khaledsl
+        PRODUCT_NAME: KhaledSL
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1"
