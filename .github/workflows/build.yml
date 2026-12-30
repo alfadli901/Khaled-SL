@@ -1,4 +1,4 @@
-name: Build Khaled SL
+name: Build Khaled SL IPA
 
 on:
   workflow_dispatch:
@@ -13,14 +13,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check Xcode
-        run: xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
 
       - name: Build iOS
         run: |
           xcodebuild \
+            -project KhaledSL.xcodeproj \
             -scheme KhaledSL \
             -destination 'generic/platform=iOS' \
             -configuration Release \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      - name: Create IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/KhaledSL.app Payload/
+          zip -r KhaledSL.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: KhaledSL
+          path: KhaledSL.ipa
