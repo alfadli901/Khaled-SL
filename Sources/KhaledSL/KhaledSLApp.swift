@@ -1,18 +1,22 @@
 
 import SwiftUI
+import UIKit
 
-@main
-struct KhaledSLApp: App {
-    var body: some Scene {
-        WindowGroup {
-            ZStack(alignment: .bottomTrailing) {
-                Color.black
-                    .ignoresSafeArea()
+public final class KhaledSL {
 
-                PanelLauncher()
-                    .padding(30)
-            }
-            .preferredColorScheme(.dark)
-        }
+    public static let version = "1.1"
+
+    @MainActor
+    public static func makePanel() -> UIViewController {
+        UIHostingController(
+            rootView: ControlPanel()
+        )
+    }
+
+    @MainActor
+    public static func makeLauncher() -> UIViewController {
+        UIHostingController(
+            rootView: PanelLauncher()
+        )
     }
 }
