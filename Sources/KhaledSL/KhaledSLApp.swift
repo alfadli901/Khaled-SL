@@ -1,12 +1,18 @@
-import SwiftUI
-import UIKit
 
-public final class KhaledSL {
-    @MainActor
-    public static func makePanel() -> UIViewController {
-        UIHostingController(
-            rootView: ControlPanel()
-                .preferredColorScheme(.dark)
-        )
+import SwiftUI
+
+@main
+struct KhaledSLApp: App {
+    var body: some Scene {
+        WindowGroup {
+            ZStack(alignment: .bottomTrailing) {
+                Color.black
+                    .ignoresSafeArea()
+
+                PanelLauncher()
+                    .padding(30)
+            }
+            .preferredColorScheme(.dark)
+        }
     }
 }
