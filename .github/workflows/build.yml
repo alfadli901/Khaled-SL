@@ -1,4 +1,4 @@
-name: Build Khaled SL IPA
+name: Build KhaledSL Library
 
 on:
   workflow_dispatch:
@@ -19,25 +19,20 @@ jobs:
       - name: Generate project
         run: xcodegen generate
 
-      - name: Build iOS
+      - name: Build Library
         run: |
           xcodebuild \
             -project KhaledSL.xcodeproj \
             -scheme KhaledSL \
-            -destination 'generic/platform=iOS' \
+            -sdk iphoneos \
             -configuration Release \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Create IPA
-        run: |
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/KhaledSL.app Payload/
-          zip -r KhaledSL.ipa Payload
-
-      - name: Upload IPA
+      - name: Upload Library
         uses: actions/upload-artifact@v4
         with:
-          name: KhaledSL
-          path: KhaledSL.ipa
+          name: KhaledSL-Library
+          path: build/Build/Products/Release-iphoneos/*.dylib
+          if-no-files-found: error
