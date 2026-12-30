@@ -1,45 +1,45 @@
 
 import SwiftUI
 
+@MainActor
 public struct ControlPanel: View {
+
+    @ObservedObject private var engine = CommandEngine.shared
+    @ObservedObject private var server = ServerAPI.shared
 
     @State private var page: Int? = nil
     @State private var selected = 1
-    @State private var enabled = false
-    @State private var speed = 1.0
-
+    @State private var currentSeat: Int? = nil
     @State private var lockedSeats: Set<Int> = []
     @State private var occupiedSeats: Set<Int> = []
-    @State private var currentSeat: Int? = nil
 
     @State private var quickJoin = false
     @State private var fastMode = false
+    @State private var enabled = false
     @State private var status = "جاهز"
 
     private let gold = Color(
         red: 0.92, green: 0.76, blue: 0.42
     )
 
-    private let blue = Color(
-        red: 0.23, green: 0.49, blue: 0.95
-    )
-
     private let sections = [
-        ("المايكات", "المقاعد والانتظار والمدة", "mic.fill"),
-        ("الخاطف", "إعدادات الحركة", "bolt.fill"),
-        ("الإرسال والاستجابة", "الشبكة والأولوية", "paperplane.fill"),
-        ("الشبح", "الظهور والخصوصية", "eye.slash.fill"),
-        ("القوائم والنزول", "إعدادات التنقل", "list.bullet"),
-        ("قفل وفتح المايكات", "إدارة المقاعد الصوتية", "lock.fill"),
-        ("صلاحيات الأدمن", "الصلاحيات والسجلات", "shield.fill")
+        ("المايكات", "mic.fill"),
+        ("الخاطف", "bolt.fill"),
+        ("الإرسال والاستجابة", "paperplane.fill"),
+        ("الشبح", "eye.slash.fill"),
+        ("القوائم والنزول", "list.bullet"),
+        ("قفل وفتح المايكات", "lock.fill"),
+        ("صلاحيات الأدمن", "shield.fill")
     ]
 
     public init() {}
 
     public var body: some View {
+
         VStack(spacing: 16) {
 
             HStack {
+
                 Button {
                     page = nil
                 } label: {
@@ -50,6 +50,7 @@ public struct ControlPanel: View {
                 Spacer()
 
                 VStack(spacing: 5) {
+
                     Image(systemName: "crown.fill")
                         .font(.system(size: 28))
                         .foregroundColor(gold)
@@ -67,19 +68,148 @@ public struct ControlPanel: View {
             }
 
             ScrollView {
+
                 if let index = page {
-                    VStack(spacing: 18) {
+
+                    VStack(spacing: 16) {
 
                         Text(sections[index].0)
                             .font(.title3.bold())
                             .foregroundColor(gold)
 
-                        if index == 0 {
-                            microphonePanel
-                        } else if index == 5 {
+                        switch index {
+
+                        case 0:
+
                             seatGrid
 
-                            actionButton(
+                            HStack {
+
+                                commandButton(
+                                    "أخذ المايك",
+                                    icon: "mic.fill"
+                                ) {
+                                    takeSeat()
+                                }
+
+                                commandButton(
+                                    "صعود بنقرة واحدة",
+                                    icon: "hand.tap.fill",
+                                    active: quickJoin
+                                ) {
+                                    quickJoin.toggle()
+                                }
+                            }
+
+                            commandButton(
+                                "نزول من المايك",
+                                icon: "arrow.uturn.backward"
+                            ) {
+                                leaveSeat()
+                            }
+
+                            HStack {
+
+                                commandButton(
+                                    "الخاطف",
+                                    icon: "bolt.fill",
+                                    active: fastMode
+                                ) {
+                                    fastMode.toggle()
+                                }
+
+                                commandButton(
+                                    enabled ? "إيقاف" : "تشغيل",
+                                    icon: enabled
+                                    ? "stop.fill" : "play.fill",
+                                    active: enabled
+                                ) {
+                                    enabled.toggle()
+
+                                    if enabled {
+                                        takeSeat()
+                                    }
+                                }
+                            }
+
+                        case 1:
+
+                            seatGrid
+
+                            Toggle(
+                                "تفعيل الخاطف",
+                                isOn: $fastMode
+                            )
+                            .tint(gold)
+
+                            commandButton(
+                                "طلب المقعد",
+                                icon: "bolt.fill"
+                            ) {
+                                takeSeat()
+                            }
+
+                        case 2:
+
+                            Text("زمن التنفيذ المحلي")
+                                .foregroundColor(.gray)
+
+                            Text(
+                                "\(engine.responseTime, specifier: "%.3f") ms"
+                            )
+                            .font(.system(size: 34, weight: .bold))
+                            .foregroundColor(.green)
+
+                            Text("CMD: \(engine.commandCount)")
+
+                            Text("حالة الخادم: \(server.status)")
+
+                            if server.isConnected {
+
+                                Text(
+                                    "Server: \(server.latency, specifier: "%.1f") ms"
+                                )
+                                .foregroundColor(.green)
+                            }
+
+                            commandButton(
+                                "اختبار الاستجابة",
+                                icon: "speedometer"
+                            ) {
+                                status = "تم اختبار التنفيذ المحلي"
+                            }
+
+                            Button("تصفير العداد") {
+                                engine.reset()
+                            }
+                            .foregroundColor(gold)
+
+                        case 3:
+
+                            Image(systemName: "eye.slash.fill")
+                                .font(.system(size: 35))
+                                .foregroundColor(gold)
+
+                            Text("إعدادات الخصوصية")
+
+                            Text("يتطلب دعم الخادم")
+                                .font(.caption)
+                                .foregroundColor(.gray)
+
+                        case 4:
+
+                            commandButton(
+                                "نزول من المايك",
+                                icon: "arrow.uturn.backward"
+                            ) {
+                                leaveSeat()
+                            }
+
+                        case 5:
+
+                            seatGrid
+
+                            commandButton(
                                 lockedSeats.contains(selected)
                                 ? "فتح المايك" : "قفل المايك",
                                 icon: lockedSeats.contains(selected)
@@ -88,96 +218,78 @@ public struct ControlPanel: View {
                                 toggleLock()
                             }
 
-                            Text(status)
+                        case 6:
+
+                            Image(systemName: "shield.fill")
+                                .font(.system(size: 35))
                                 .foregroundColor(gold)
 
-                        } else if index == 1 {
+                            Text("ALFADLI")
 
-                            Toggle(
-                                "تفعيل الخاطف التجريبي",
-                                isOn: $fastMode
-                            )
-                            .tint(gold)
+                            Text("لوحة الإدارة المحلية")
 
-                            Text("اختيار المقعد")
-                            seatGrid
+                            Text("المقاعد المقفلة: \(lockedSeats.count)")
 
-                            actionButton(
-                                "طلب المقعد",
-                                icon: "bolt.fill"
+                            Text("المقاعد المشغولة: \(occupiedSeats.count)")
+
+                            commandButton(
+                                "إعادة ضبط الإعدادات",
+                                icon: "arrow.clockwise"
                             ) {
-                                takeSeat()
+                                lockedSeats.removeAll()
+                                occupiedSeats.removeAll()
+                                currentSeat = nil
+                                selected = 1
+                                enabled = false
+                                fastMode = false
+                                quickJoin = false
+                                status = "تمت إعادة الضبط"
                             }
 
-                            Text(status)
-                                .foregroundColor(gold)
+                        default:
 
-                        } else if index == 4 {
-
-                            actionButton(
-                                "نزول من المايك",
-                                icon: "arrow.uturn.backward"
-                            ) {
-                                leaveSeat()
-                            }
-
-                            Text(status)
-                                .foregroundColor(gold)
-
-                        } else {
-
-                            Toggle(
-                                "تفعيل تجريبي",
-                                isOn: $enabled
-                            )
-                            .tint(gold)
-
-                            Text("وضع المحاكاة")
-                                .font(.caption)
-                                .foregroundColor(.gray)
+                            EmptyView()
                         }
+
+                        Text(status)
+                            .font(.caption)
+                            .foregroundColor(gold)
+                            .frame(maxWidth: .infinity)
+                            .padding(12)
+                            .background(Color.white.opacity(0.05))
+                            .cornerRadius(12)
                     }
                     .padding(12)
 
                 } else {
 
                     VStack(spacing: 0) {
+
                         ForEach(sections.indices, id: \.self) { i in
 
                             Button {
                                 page = i
                             } label: {
+
                                 HStack(spacing: 12) {
 
-                                    Image(systemName: sections[i].2)
+                                    Image(systemName: sections[i].1)
                                         .foregroundColor(gold)
                                         .frame(width: 30)
 
-                                    VStack(
-                                        alignment: .leading,
-                                        spacing: 5
-                                    ) {
-                                        Text(sections[i].0)
-                                            .font(.headline)
-                                            .foregroundColor(.white)
-
-                                        Text(sections[i].1)
-                                            .font(.caption)
-                                            .foregroundColor(.gray)
-                                    }
+                                    Text(sections[i].0)
+                                        .foregroundColor(.white)
 
                                     Spacer()
 
                                     Image(systemName: "chevron.left")
                                         .foregroundColor(.gray)
                                 }
-                                .padding(14)
+                                .padding(16)
                             }
                             .buttonStyle(.plain)
 
-                            if i < sections.count - 1 {
-                                Divider()
-                            }
+                            Divider()
                         }
                     }
                     .background(Color.white.opacity(0.05))
@@ -185,11 +297,34 @@ public struct ControlPanel: View {
                 }
             }
 
-            Text("ALFADLI • V1.1")
+            HStack {
+
+                Circle()
+                    .fill(server.isConnected ? Color.green : Color.gray)
+                    .frame(width: 8, height: 8)
+
+                Text(server.isConnected ? "ONLINE" : "OFFLINE")
+
+                Spacer()
+
+                Text(
+                    "\(engine.responseTime, specifier: "%.3f") ms"
+                )
+
+                Text("CMD: \(engine.commandCount)")
+            }
+            .font(.caption2.monospacedDigit())
+            .foregroundColor(gold)
+            .padding(10)
+            .background(Color.white.opacity(0.05))
+            .cornerRadius(10)
+            .environment(\.layoutDirection, .leftToRight)
+
+            Text("ALFADLI • V1.3")
                 .font(.caption2.bold())
                 .foregroundColor(gold)
 
-            Text("LOCAL SIMULATION")
+            Text("LOCAL MODE")
                 .font(.caption2)
                 .foregroundColor(.gray)
         }
@@ -198,19 +333,12 @@ public struct ControlPanel: View {
         .background(
             RoundedRectangle(cornerRadius: 26)
                 .fill(
-                    Color(
-                        red: 0.04,
-                        green: 0.05,
-                        blue: 0.08
-                    )
+                    Color(red: 0.04, green: 0.05, blue: 0.08)
                 )
         )
         .overlay(
             RoundedRectangle(cornerRadius: 26)
-                .stroke(
-                    gold.opacity(0.5),
-                    lineWidth: 1
-                )
+                .stroke(gold.opacity(0.5), lineWidth: 1)
         )
         .environment(\.layoutDirection, .rightToLeft)
         .preferredColorScheme(.dark)
@@ -227,13 +355,18 @@ public struct ControlPanel: View {
                 ),
                 spacing: 10
             ) {
+
                 ForEach(1...10, id: \.self) { seat in
 
                     Button {
-                        selected = seat
 
-                        if quickJoin && page == 0 {
-                            takeSeat()
+                        engine.execute("اختيار المقعد") {
+
+                            selected = seat
+
+                            if quickJoin && page == 0 {
+                                takeSeat()
+                            }
                         }
 
                     } label: {
@@ -251,7 +384,7 @@ public struct ControlPanel: View {
                                 Capsule()
                                     .stroke(
                                         selected == seat
-                                        ? blue : Color.clear,
+                                        ? Color.blue : Color.clear,
                                         lineWidth: 2
                                     )
                             )
@@ -260,148 +393,38 @@ public struct ControlPanel: View {
                 }
             }
 
-            HStack(spacing: 12) {
+            HStack {
 
-                Label(
-                    "مفتوح",
-                    systemImage: "circle.fill"
-                )
-                .foregroundColor(.green)
+                Label("مفتوح", systemImage: "circle.fill")
+                    .foregroundColor(.green)
 
-                Label(
-                    "مقفل",
-                    systemImage: "circle.fill"
-                )
-                .foregroundColor(.red)
+                Label("مقفل", systemImage: "circle.fill")
+                    .foregroundColor(.red)
 
-                Label(
-                    "مأخوذ",
-                    systemImage: "circle.fill"
-                )
-                .foregroundColor(.gray)
+                Label("مأخوذ", systemImage: "circle.fill")
+                    .foregroundColor(.gray)
             }
             .font(.caption2)
-
-            Text("الإطار الأزرق = مختار")
-                .font(.caption2)
-                .foregroundColor(blue)
         }
         .padding(12)
         .background(Color.white.opacity(0.05))
-        .cornerRadius(18)
+        .cornerRadius(16)
     }
 
-    private var microphonePanel: some View {
-
-        VStack(spacing: 14) {
-
-            seatGrid
-
-            Text("إجراءات سريعة")
-                .font(.headline)
-                .foregroundColor(gold)
-                .frame(
-                    maxWidth: .infinity,
-                    alignment: .leading
-                )
-
-            HStack(spacing: 10) {
-
-                actionButton(
-                    "أخذ المايك",
-                    icon: "mic.fill"
-                ) {
-                    takeSeat()
-                }
-
-                actionButton(
-                    quickJoin
-                    ? "الصعود مفعل"
-                    : "صعود بنقرة واحدة",
-                    icon: "hand.tap.fill",
-                    active: quickJoin
-                ) {
-                    quickJoin.toggle()
-
-                    status = quickJoin
-                    ? "الصعود المباشر مفعل"
-                    : "الصعود المباشر متوقف"
-                }
-            }
-
-            actionButton(
-                "نزول من المايك",
-                icon: "arrow.uturn.backward"
-            ) {
-                leaveSeat()
-            }
-
-            HStack(spacing: 10) {
-
-                actionButton(
-                    "الخاطف",
-                    icon: "bolt.fill",
-                    active: fastMode
-                ) {
-                    fastMode.toggle()
-
-                    status = fastMode
-                    ? "الخاطف التجريبي مفعل"
-                    : "الخاطف متوقف"
-                }
-
-                actionButton(
-                    enabled ? "إيقاف" : "تشغيل",
-                    icon: enabled
-                    ? "stop.fill" : "play.fill",
-                    active: enabled
-                ) {
-                    enabled.toggle()
-
-                    if enabled {
-                        takeSeat()
-                    } else {
-                        status = "تم الإيقاف"
-                    }
-                }
-            }
-
-            HStack {
-
-                Circle()
-                    .fill(Color.green)
-                    .frame(width: 8, height: 8)
-
-                Text("استجابة محلية مباشرة")
-                    .font(.caption)
-                    .foregroundColor(.green)
-
-                Spacer()
-            }
-
-            if let seat = currentSeat {
-                Text("المايك الحالي: \(seat)")
-                    .foregroundColor(gold)
-            }
-
-            Text(status)
-                .font(.caption)
-                .foregroundColor(gold)
-                .frame(maxWidth: .infinity)
-                .padding(12)
-                .background(Color.white.opacity(0.05))
-                .cornerRadius(12)
-        }
-    }
-
-    private func actionButton(
+    private func commandButton(
         _ title: String,
         icon: String,
         active: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
 
-        Button(action: action) {
+        Button {
+
+            engine.execute(title) {
+                action()
+            }
+
+        } label: {
 
             VStack(spacing: 8) {
 
@@ -410,7 +433,6 @@ public struct ControlPanel: View {
 
                 Text(title)
                     .font(.caption.bold())
-                    .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: 65)
@@ -419,16 +441,9 @@ public struct ControlPanel: View {
             .background(
                 active
                 ? Color.green.opacity(0.35)
-                : blue.opacity(0.25)
+                : Color.blue.opacity(0.25)
             )
             .cornerRadius(16)
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(
-                        active ? Color.green : blue,
-                        lineWidth: 1
-                    )
-            )
         }
         .buttonStyle(.plain)
     }
@@ -453,7 +468,7 @@ public struct ControlPanel: View {
             return
         }
 
-        if currentSeat == selected {
+        guard currentSeat != selected else {
             status = "أنت على هذا المايك"
             return
         }
@@ -470,7 +485,7 @@ public struct ControlPanel: View {
         currentSeat = selected
         occupiedSeats.insert(selected)
 
-        status = "تم أخذ المايك \(selected)"
+        status = "تم اختيار المايك محلياً \(selected)"
     }
 
     private func leaveSeat() {
@@ -480,7 +495,7 @@ public struct ControlPanel: View {
         }
 
         currentSeat = nil
-        status = "تم النزول من المايك"
+        status = "تم تحرير المقعد محلياً"
     }
 
     private func toggleLock() {
@@ -488,17 +503,17 @@ public struct ControlPanel: View {
         if lockedSeats.contains(selected) {
 
             lockedSeats.remove(selected)
-            status = "تم فتح المايك \(selected)"
+            status = "تم فتح المقعد محلياً"
 
         } else {
 
             guard !occupiedSeats.contains(selected) else {
-                status = "لا يمكن قفل مقعد مشغول"
+                status = "المقعد مشغول"
                 return
             }
 
             lockedSeats.insert(selected)
-            status = "تم قفل المايك \(selected)"
+            status = "تم قفل المقعد محلياً"
         }
     }
 }
